@@ -31,6 +31,13 @@ def get_client_ip(request):
     return client_hops[-1] if client_hops else request.META.get("REMOTE_ADDR")
 
 
+def _get_gate(gate_name):
+    gate = settings.GATES.get(gate_name)
+    if gate is None:
+        raise Http404
+    return gate
+
+
 ### JSON API ###
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -43,20 +50,14 @@ def get_all_states(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def gatecontrol_get(request, gate_name):
-    gates = getattr(settings, "GATES")
-    if gates is None or gate_name not in gates:
-        raise Http404
-    gate = gates[gate_name]
+    gate = _get_gate(gate_name)
     return _get_state(gate, request.GET.get("req_id", None))
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def gatecontrol_post(request, gate_name):
-    gates = getattr(settings, "GATES")
-    if gates is None or gate_name not in gates:
-        raise Http404
-    gate = gates[gate_name]
+    gate = _get_gate(gate_name)
     address = get_client_ip(request) or "unknown"
     r = AccessRequest.objects.request_access(
         request.user, address, gate, gate_name
@@ -67,9 +68,7 @@ def gatecontrol_post(request, gate_name):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def show_requests(request, gate_name):
-    gates = getattr(settings, "GATES")
-    if gates is None or gate_name not in gates:
-        raise Http404
+    _get_gate(gate_name)
     try:
         limit = int(request.GET.get("limit", "10"))
     except ValueError:
