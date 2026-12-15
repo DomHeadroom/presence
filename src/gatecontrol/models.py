@@ -28,9 +28,11 @@ class RequestManager(models.Manager):
         return access_request
 
     def get_last_accesses(self, gate_name, limit=10):
-        return self.filter(req_state=REQUEST_STATE_OK, gate=gate_name).order_by(
-            "-req_time"
-        )[:limit]
+        return (
+            self.filter(req_state=REQUEST_STATE_OK, gate=gate_name)
+            .select_related("user")
+            .order_by("-req_time")[:limit]
+        )
 
     def get_pending_request(self, gate_name):
         results = self.filter(req_state=REQUEST_STATE_PENDING, gate=gate_name)
