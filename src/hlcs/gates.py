@@ -15,6 +15,11 @@ STATE_RING = {"id": 2, "description": "ring"}
 STATE_UNAVAILABLE = {"id": 3, "description": "unavailable"}
 
 
+def is_local_ip(ip):
+    pattern = getattr(settings, "IP_PATTERN", r"^10\.87\.1\.\d{1,3}$")
+    return bool(ip and re.match(pattern, ip))
+
+
 class HpccExternal(Gate):
     def __init__(self, modem=None):
         self.modem = modem
@@ -56,8 +61,7 @@ class HpccInternal(Gate):
         return STATE_OPEN if magnet_input() else STATE_CLOSED
 
     def is_from_local_address(self, request):
-        pattern = getattr(settings, "IP_PATTERN", r"^10\.87\.1\.\d{1,3}$")
-        return re.match(pattern, request.address)
+        return is_local_ip(request.address)
 
     def open_gate(self, request=None):
         if request is not None:

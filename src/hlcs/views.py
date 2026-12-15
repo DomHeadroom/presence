@@ -1,9 +1,8 @@
-import re
-
 from django.conf import settings
 from django.shortcuts import render
 
 from gatecontrol.views import get_client_ip
+from hlcs.gates import is_local_ip
 
 """
 Renders an HTML homepage
@@ -31,9 +30,7 @@ def homepage(request):
 
 
 def _internal_allowed(request):
-    ip = get_client_ip(request)
-    pattern = getattr(settings, "IP_PATTERN", r"^10\.87\.1\.\d{1,3}$")
-    return bool(request.user.is_staff and ip and re.match(pattern, ip))
+    return request.user.is_staff and is_local_ip(get_client_ip(request))
 
 
 def about(request):
