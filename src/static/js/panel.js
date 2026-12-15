@@ -26,19 +26,6 @@ async function fetchWithCsrf(url, options = {}) {
 }
 
 const strings = {
-  suffixAgo: "fa",
-  suffixFromNow: "da ora",
-  seconds: "meno di un minuto",
-  minute: "circa un minuto",
-  minutes: "%d minuti",
-  hour: "circa un'ora",
-  hours: "circa %d ore",
-  day: "un giorno",
-  days: "%d giorni",
-  month: "circa un mese",
-  months: "%d mesi",
-  year: "circa un anno",
-  years: "%d anni",
   open: "aperta",
   closed: "chiusa",
   ring: "suona",
@@ -46,60 +33,24 @@ const strings = {
   error: "errore",
 };
 
+const rtf = new Intl.RelativeTimeFormat("it", { numeric: "auto" });
+const UNITS = [
+  ["year", 31536000],
+  ["month", 2592000],
+  ["day", 86400],
+  ["hour", 3600],
+  ["minute", 60],
+  ["second", 1],
+];
+
 function timeAgo(dateAttr) {
-  const date = new Date(dateAttr);
-  if (isNaN(date.getTime())) return; // Handle invalid dates
-
-  const now = new Date();
-  const isPast = date.getTime() < now.getTime();
-  const diff = Math.abs(date.getTime() - now.getTime()); // Absolute difference in milliseconds
-  const seconds = diff / 1000;
-  const minutes = seconds / 60;
-  const hours = minutes / 60;
-  const days = hours / 24;
-  const months = days / 30.4368; // Average days per month
-  const years = days / 365.242; // Average days per year
-
-  let timeString;
-  let units;
-  let unitValue;
-
-  if (seconds < 45) {
-    timeString = strings.seconds;
-  } else if (seconds < 90) {
-    timeString = strings.minute;
-  } else if (minutes < 45) {
-    units = strings.minutes;
-    unitValue = Math.round(minutes);
-  } else if (minutes < 90) {
-    timeString = strings.hour;
-  } else if (hours < 24) {
-    units = strings.hours;
-    unitValue = Math.round(hours);
-  } else if (hours < 48) {
-    timeString = strings.day;
-  } else if (days < 30) {
-    units = strings.days;
-    unitValue = Math.floor(days);
-  } else if (days < 60) {
-    timeString = strings.month;
-  } else if (days < 365) {
-    units = strings.months;
-    unitValue = Math.floor(months);
-  } else if (years < 2) {
-    timeString = strings.year;
-  } else {
-    units = strings.years;
-    unitValue = Math.floor(years);
+  const seconds = (new Date(dateAttr) - Date.now()) / 1000;
+  if (isNaN(seconds)) return "";
+  for (const [unit, size] of UNITS) {
+    if (Math.abs(seconds) >= size || unit === "second") {
+      return rtf.format(Math.trunc(seconds / size), unit);
+    }
   }
-
-  // Apply the unit value if applicable
-  if (units) {
-    timeString = units.replace(/%d/i, unitValue);
-  }
-  // Append the suffix
-  const suffix = isPast ? strings.suffixAgo : strings.suffixFromNow;
-  return `${timeString} ${suffix}`;
 }
 
 function setError(label_id) {
