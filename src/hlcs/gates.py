@@ -1,8 +1,5 @@
-"""
-Created on 08/nov/2014
-
-@author: spax
-"""
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2014 Vincenzo Pirrone <pirrone.v@gmail.com>
 
 import re
 

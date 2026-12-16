@@ -1,8 +1,5 @@
-"""
-Created on 08/nov/2014
-
-@author: spax
-"""
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2014 Vincenzo Pirrone <pirrone.v@gmail.com>
 
 STATE_CLOSED = {"id": 0, "description": "closed"}
 STATE_OPEN = {"id": 1, "description": "open"}
