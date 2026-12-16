@@ -47,20 +47,15 @@ class DummyController(threading.Thread, ModemController):
 
 
 class AtlantisModem(Modem):
-    PORT = "/dev/serial0"  # UART sui GPIO del Raspberry
     BAUDRATE = 115200
 
-    @classmethod
-    def _port(cls):
-        return getattr(settings, "MODEM_PORT", cls.PORT)
-
     def _get_serial(self):
-        return serial.Serial(self._port(), baudrate=self.BAUDRATE)
+        return serial.Serial(settings.MODEM_PORT, baudrate=self.BAUDRATE)
 
     @classmethod
     def is_available(cls):
         try:
-            serial.Serial(cls._port(), baudrate=cls.BAUDRATE).close()
+            serial.Serial(settings.MODEM_PORT, baudrate=cls.BAUDRATE).close()
             return True
         except Exception as e:
             logger.warning(f"modem not available: {e}")

@@ -13,8 +13,7 @@ STATE_UNAVAILABLE = {"id": 3, "description": "unavailable"}
 
 
 def is_local_ip(ip):
-    pattern = getattr(settings, "IP_PATTERN", r"^10\.87\.1\.\d{1,3}$")
-    return bool(ip and re.match(pattern, ip))
+    return bool(ip and re.match(settings.IP_PATTERN, ip))
 
 
 class HpccExternal(Gate):

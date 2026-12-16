@@ -9,24 +9,46 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 # Build paths inside the project like this: BASE_DIR / "subdir"
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 from hlcs.gates import HpccExternal, HpccInternal
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# Configurazione da variabili d'ambiente, con default sicuri per la produzione.
+# In sviluppo basta DEBUG=1: usa una chiave fissa e accetta solo localhost.
+# https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-# TODO: spostare SECRET_KEY, DEBUG e ALLOWED_HOSTS su variabili d'ambiente
-SECRET_KEY = "d((ew0%@e^l1*inklo4wb%iuirnq&&f#kp^#g-ve+n4t=x%%f*"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+def _env_list(name, default=""):
+    return [x.strip() for x in os.environ.get(name, default).split(",") if x.strip()]
 
-ALLOWED_HOSTS = []
+
+DEBUG = os.environ.get("DEBUG") == "1"
+
+SECRET_KEY = os.environ.get("SECRET_KEY") or ("dev-insecure-key" if DEBUG else "")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "SECRET_KEY mancante: impostala o usa DEBUG=1 in sviluppo"
+    )
+
+# es. ALLOWED_HOSTS=presence.example.org,10.87.1.4
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS")
+
+# Rete e hardware della sede; i default sono quelli attuali di HLCS.
+# Proxy da scartare dall'X-Forwarded-For per trovare il client reale:
+#   10.87.1.1 = gateway, 10.87.1.4 = moria (proxy davanti al backend).
+# Non lasciarla vuota: il gateway verrebbe preso per il client e, essendo
+# nella LAN, chiunque risulterebbe "locale".
+TRUSTED_PROXIES = _env_list("TRUSTED_PROXIES", "10.87.1.1,10.87.1.4")
+# IP da cui si puo' aprire la porta interna
+IP_PATTERN = os.environ.get("IP_PATTERN", r"^10\.87\.1\.\d{1,3}$")
+# UART sui GPIO del Raspberry; /dev/ttyUSB0 con l'adattatore USB
+MODEM_PORT = os.environ.get("MODEM_PORT", "/dev/serial0")
 
 
 # Application definition
@@ -83,13 +105,27 @@ TEMPLATES = [
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        "ATOMIC_REQUESTS": True,
+# MySQL se c'e' DB_NAME (serve l'extra prod, mysqlclient), altrimenti SQLite
+if os.environ.get("DB_NAME"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.environ["DB_NAME"],
+            "USER": os.environ.get("DB_USER", ""),
+            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "HOST": os.environ.get("DB_HOST", ""),
+            "PORT": os.environ.get("DB_PORT", ""),
+            "ATOMIC_REQUESTS": True,
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+            "ATOMIC_REQUESTS": True,
+        }
+    }
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
@@ -181,9 +217,3 @@ GATES = {
     "internal": HpccInternal(),
     "external": HpccExternal(),
 }
-
-
-try:
-    from .local_settings import *  # noqa: F403
-except ImportError:
-    pass

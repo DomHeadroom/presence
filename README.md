@@ -28,13 +28,35 @@ On the Raspberry Pi that drives the real gates, sync the `prod` extra instead. T
 uv sync --extra prod
 ```
 
-2. Create the db. Default is sqlite, you will be asked to create a superuser
+2. Configuration comes from environment variables. For development, `DEBUG=1` is enough (it uses a fixed dev key and only accepts localhost):
+
+```sh
+export DEBUG=1
+```
+
+In production leave `DEBUG` unset and set:
+
+| Variable | Example | |
+|---|---|---|
+| `SECRET_KEY` | output of `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"` | required, the app refuses to start without it |
+| `ALLOWED_HOSTS` | `presence.example.org,10.87.1.4` | comma-separated |
+
+Optional, the defaults match the current HLCS setup:
+
+| Variable | Default | |
+|---|---|---|
+| `MODEM_PORT` | `/dev/serial0` | Raspberry Pi GPIO UART; `/dev/ttyUSB0` for a USB adapter |
+| `TRUSTED_PROXIES` | `10.87.1.1,10.87.1.4` | reverse proxies stripped from `X-Forwarded-For`; never leave it empty |
+| `IP_PATTERN` | `^10\.87\.1\.\d{1,3}$` | regex of the addresses allowed to open the internal door |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | unset (SQLite) | setting `DB_NAME` switches to MySQL (needs the `prod` extra) |
+
+3. Create the db. Default is sqlite, you will be asked to create a superuser
 
 ```sh
 uv run python src/manage.py migrate
 ```
 
-3. You are now able to run the app. The webserver will be available at the specified port.
+4. You are now able to run the app. The webserver will be available at the specified port.
 
 ```sh
 uv run python src/manage.py runserver 8080

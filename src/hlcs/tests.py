@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, Mock
 
+from django.conf import settings
 from django.test import TestCase
 from serial import Serial
 from serial.serialutil import SerialException
@@ -44,7 +45,7 @@ class TestAtlantisModemController(TestCase):
         request = Mock()
 
         try:
-            serial = Serial(AtlantisModem.PORT, baudrate=AtlantisModem.BAUDRATE)
+            serial = Serial(settings.MODEM_PORT, baudrate=AtlantisModem.BAUDRATE)
         except SerialException:
             serial = Mock()
             serial.readline = MagicMock(return_value=modem.MSG_OK)

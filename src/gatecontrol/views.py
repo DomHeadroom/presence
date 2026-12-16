@@ -24,7 +24,7 @@ def get_client_ip(request):
     (catena vuota, o tutta di proxy nostri) usiamo REMOTE_ADDR, che non e'
     falsificabile a livello applicativo.
     """
-    trusted = set(getattr(settings, "TRUSTED_PROXIES", []))
+    trusted = set(settings.TRUSTED_PROXIES)
     xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
     hops = [ip.strip() for ip in xff.split(",") if ip.strip()]
     client_hops = [ip for ip in hops if ip not in trusted]
@@ -59,9 +59,7 @@ def gatecontrol_get(request, gate_name):
 def gatecontrol_post(request, gate_name):
     gate = _get_gate(gate_name)
     address = get_client_ip(request) or "unknown"
-    r = AccessRequest.objects.request_access(
-        request.user, address, gate, gate_name
-    )
+    r = AccessRequest.objects.request_access(request.user, address, gate, gate_name)
     return JsonResponse({"req_id": r.id})
 
 
